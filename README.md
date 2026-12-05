@@ -1,6 +1,6 @@
 # Sagan (Web Port)
 
-Web-ready static port of **Sagan**, a puzzle adventure with real voice acting originally built in RPG Maker MZ (`C:\git\SagaBackuop`).
+Web-ready static port of **Sagan**, a puzzle adventure with real voice acting originally built in RPG Maker MZ (`C:\Users\Björn\OneDrive - RaySearch Laboratories AB\Documents\RMMZ\Test`).
 
 ## Controls
 - **Move**: Arrow keys, `W`/`A`/`S`/`D`, or click/tap on the map
