@@ -2,19 +2,20 @@
 // main.js v1.1.1 (optimized for SaganWeb)
 //=============================================================================
 
-const scriptUrls = [
-    "js/libs/pixi.js",
-    "js/libs/pako.min.js",
-    "js/libs/localforage.min.js",
-    "js/libs/vorbisdecoder.js",
-    "js/rmmz_core.js",
-    "js/rmmz_managers.js",
-    "js/rmmz_objects.js",
-    "js/rmmz_scenes.js",
-    "js/rmmz_sprites.js",
-    "js/rmmz_windows.js",
-    "js/plugins.js"
-];
+function needsVorbisDecoder() {
+    try {
+        const audio = document.createElement("audio");
+        return !(audio && audio.canPlayType('audio/ogg; codecs="vorbis"'));
+    } catch (_e) {
+        return true;
+    }
+}
+
+const scriptUrls = ["js/rmmz_bundle.js"];
+if (needsVorbisDecoder()) {
+    scriptUrls.push("js/libs/vorbisdecoder.js");
+}
+scriptUrls.push("js/plugins.js");
 
 class Main {
     constructor() {

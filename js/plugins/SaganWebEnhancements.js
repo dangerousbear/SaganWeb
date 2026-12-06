@@ -594,6 +594,84 @@
         attemptFetch(0);
     };
 
+    // 7. Use JPEG-optimized Title/GameOver images, single-request database bundle, and warm up starting map
+    const IMAGE_URL_OVERRIDES = {
+        "img/titles1/Title.png": "img/titles1/Title.jpg",
+        "img/system/GameOver.png": "img/system/GameOver.jpg"
+    };
+
+    const _ImageManager_loadBitmapFromUrl = ImageManager.loadBitmapFromUrl;
+    ImageManager.loadBitmapFromUrl = function(url) {
+        const mappedUrl = IMAGE_URL_OVERRIDES[url] || url;
+        return _ImageManager_loadBitmapFromUrl.call(this, mappedUrl);
+    };
+
+    const _DataManager_loadDatabase = DataManager.loadDatabase;
+    DataManager.loadDatabase = function() {
+        if (this.isBattleTest() || this.isEventTest() || Utils.isLocal()) {
+            return _DataManager_loadDatabase.call(this);
+        }
+        for (const databaseFile of this._databaseFiles) {
+            window[databaseFile.name] = null;
+        }
+        const url = "data/database_bundle.json";
+        const attemptBundle = attempt => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", url);
+            xhr.overrideMimeType("application/json");
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 400) {
+                    try {
+                        const bundle = JSON.parse(xhr.responseText);
+                        for (const databaseFile of this._databaseFiles) {
+                            if (!(databaseFile.name in bundle)) {
+                                throw new Error("Missing key in database bundle: " + databaseFile.name);
+                            }
+                            window[databaseFile.name] = bundle[databaseFile.name];
+                            this.onLoad(window[databaseFile.name]);
+                        }
+                        return;
+                    } catch (err) {
+                        console.warn("Database bundle parse failed, falling back:", err);
+                        _DataManager_loadDatabase.call(this);
+                        return;
+                    }
+                }
+                if ((xhr.status === 0 || xhr.status >= 500) && attempt < RETRY_DELAYS.length) {
+                    setTimeout(() => attemptBundle(attempt + 1), RETRY_DELAYS[attempt]);
+                } else {
+                    _DataManager_loadDatabase.call(this);
+                }
+            };
+            xhr.onerror = () => {
+                if (attempt < RETRY_DELAYS.length) {
+                    setTimeout(() => attemptBundle(attempt + 1), RETRY_DELAYS[attempt]);
+                } else {
+                    _DataManager_loadDatabase.call(this);
+                }
+            };
+            xhr.send();
+        };
+        attemptBundle(0);
+    };
+
+    let mapWarmupStarted = false;
+    const _Scene_Title_start = Scene_Title.prototype.start;
+    Scene_Title.prototype.start = function() {
+        _Scene_Title_start.call(this);
+        if (!mapWarmupStarted && !Utils.isLocal()) {
+            mapWarmupStarted = true;
+            setTimeout(() => {
+                if (typeof fetch === "function") {
+                    fetch("data/Map006.json", { credentials: "same-origin" }).catch(() => {});
+                }
+                for (const ts of ["Dungeon_A1", "Dungeon_A2", "Dungeon_A4", "Dungeon_A5", "Dungeon_B", "Dungeon_C"]) {
+                    ImageManager.loadTileset(ts);
+                }
+            }, 600);
+        }
+    };
+
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", setupHud);
     } else {

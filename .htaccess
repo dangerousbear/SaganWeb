@@ -28,10 +28,10 @@ AddType application/json .json
     <FilesMatch "\.(html|json|css|js)$">
         Header set Cache-Control "no-cache, must-revalidate"
     </FilesMatch>
-    <FilesMatch "^(pixi\.js|pako\.min\.js|localforage\.min\.js|vorbisdecoder\.js|rmmz_.*\.js)$">
+    <FilesMatch "^(rmmz_bundle\.js|vorbisdecoder\.js)$">
         Header set Cache-Control "public, max-age=2592000"
     </FilesMatch>
-    <FilesMatch "\.(ogg|png|woff|wasm|ico)$">
+    <FilesMatch "\.(ogg|png|jpe?g|woff|wasm|ico)$">
         Header set Cache-Control "public, max-age=2592000"
     </FilesMatch>
 </IfModule>
