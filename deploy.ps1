@@ -182,7 +182,7 @@ if ($SetupKey) {
         [System.IO.File]::WriteAllText($fetchBatch, "-get .ssh/authorized_keys `"$($existingAuth.Replace('\','/'))`"`n", (New-Object System.Text.UTF8Encoding($false)))
 
         Write-Host "Checking existing .ssh/authorized_keys on ${sftpUser}@${sftpHost} (enter Strato SFTP password if prompted)..."
-        & $sftpExe -P $sftpPort -o StrictHostKeyChecking=accept-new -b $fetchBatch "${sftpUser}@${sftpHost}" | Out-Null
+        & $sftpExe -P $sftpPort -o BatchMode=no -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive -o StrictHostKeyChecking=accept-new -b $fetchBatch "${sftpUser}@${sftpHost}" | Out-Null
 
         $lines = New-Object System.Collections.Generic.List[string]
         if (Test-Path -LiteralPath $existingAuth) {
@@ -208,8 +208,11 @@ if ($SetupKey) {
         [System.IO.File]::WriteAllText($uploadBatch, "$uploadCmds`n", $utf8NoBom)
 
         Write-Host "Uploading public key to .ssh/authorized_keys on ${sftpHost}..."
-        & $sftpExe -P $sftpPort -o StrictHostKeyChecking=accept-new -b $uploadBatch "${sftpUser}@${sftpHost}"
-        if ($LASTEXITCODE -ne 0) { throw "Failed to upload authorized_keys (exit code $LASTEXITCODE)." }
+        & $sftpExe -P $sftpPort -o BatchMode=no -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive -o StrictHostKeyChecking=accept-new -b $uploadBatch "${sftpUser}@${sftpHost}"
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Strato closed or rejected the SFTP connection (exit code $LASTEXITCODE). Check in Strato Control Panel -> Databases & Webspace -> SFTP & SSH: (1) the exact Server/Host (personalized *.strato-hosting.eu / *.ssh.w*.strato.hosting vs ssh.strato.de), (2) the exact Username, and (3) that 'SFTP + SSH' access is enabled."
+            throw "Failed to upload authorized_keys (exit code $LASTEXITCODE)."
+        }
 
         $verifyBatch = Join-Path $tmpDir "verify.sftp"
         [System.IO.File]::WriteAllText($verifyBatch, "pwd`n", $utf8NoBom)
@@ -369,6 +372,8 @@ try {
         }
         if ($NonInteractive) {
             $sftpArgs += @("-o", "BatchMode=yes")
+        } else {
+            $sftpArgs += @("-o", "BatchMode=no")
         }
         $sftpArgs += @("-b", $batchFile, "${sftpUser}@${sftpHost}")
 
