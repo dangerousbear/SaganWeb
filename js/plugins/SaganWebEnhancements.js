@@ -518,6 +518,82 @@
         window.addEventListener(evtName, unlockAudio, { passive: true });
     }
 
+    // 6. Transparent network auto-retry for transient mobile/Strato timeouts
+    const RETRY_DELAYS = [400, 1000, 2000];
+
+    const _DataManager_loadDataFile = DataManager.loadDataFile;
+    DataManager.loadDataFile = function(name, src) {
+        if (Utils.isLocal()) {
+            return _DataManager_loadDataFile.call(this, name, src);
+        }
+        const url = "data/" + src;
+        window[name] = null;
+        const attemptLoad = attempt => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", url);
+            xhr.overrideMimeType("application/json");
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 400) {
+                    DataManager.onXhrLoad(xhr, name, src, url);
+                } else if ((xhr.status === 0 || xhr.status >= 500) && attempt < RETRY_DELAYS.length) {
+                    setTimeout(() => attemptLoad(attempt + 1), RETRY_DELAYS[attempt]);
+                } else {
+                    DataManager.onXhrError(name, src, url);
+                }
+            };
+            xhr.onerror = () => {
+                if (attempt < RETRY_DELAYS.length) {
+                    setTimeout(() => attemptLoad(attempt + 1), RETRY_DELAYS[attempt]);
+                } else {
+                    DataManager.onXhrError(name, src, url);
+                }
+            };
+            xhr.send();
+        };
+        attemptLoad(0);
+    };
+
+    const _Bitmap_onError = Bitmap.prototype._onError;
+    Bitmap.prototype._onError = function() {
+        const attempt = this._saganRetryCount || 0;
+        if (this._url && attempt < RETRY_DELAYS.length) {
+            this._saganRetryCount = attempt + 1;
+            setTimeout(() => {
+                if (this._loadingState === "loading") {
+                    this.retry();
+                }
+            }, RETRY_DELAYS[attempt]);
+            return;
+        }
+        _Bitmap_onError.call(this);
+    };
+
+    const _WebAudio_startFetching = WebAudio.prototype._startFetching;
+    WebAudio.prototype._startFetching = function(url) {
+        if (typeof fetch !== "function") {
+            return _WebAudio_startFetching.call(this, url);
+        }
+        const options = { credentials: "same-origin" };
+        const attemptFetch = attempt => {
+            fetch(url, options)
+                .then(response => {
+                    if (response.status >= 500 && attempt < RETRY_DELAYS.length) {
+                        setTimeout(() => attemptFetch(attempt + 1), RETRY_DELAYS[attempt]);
+                        return null;
+                    }
+                    return this._onFetch(response);
+                })
+                .catch(() => {
+                    if (attempt < RETRY_DELAYS.length) {
+                        setTimeout(() => attemptFetch(attempt + 1), RETRY_DELAYS[attempt]);
+                    } else {
+                        this._onError();
+                    }
+                });
+        };
+        attemptFetch(0);
+    };
+
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", setupHud);
     } else {

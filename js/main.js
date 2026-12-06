@@ -1,12 +1,11 @@
 //=============================================================================
-// main.js v1.1.1
+// main.js v1.1.1 (optimized for SaganWeb)
 //=============================================================================
 
 const scriptUrls = [
     "js/libs/pixi.js",
     "js/libs/pako.min.js",
     "js/libs/localforage.min.js",
-    "js/libs/effekseer.min.js",
     "js/libs/vorbisdecoder.js",
     "js/rmmz_core.js",
     "js/rmmz_managers.js",
@@ -16,13 +15,14 @@ const scriptUrls = [
     "js/rmmz_windows.js",
     "js/plugins.js"
 ];
-const effekseerWasmUrl = "js/libs/effekseer.wasm";
 
 class Main {
     constructor() {
         this.xhrSucceeded = false;
         this.loadCount = 0;
         this.error = null;
+        this.windowLoaded = false;
+        this.started = false;
     }
 
     run() {
@@ -48,23 +48,33 @@ class Main {
     }
 
     testXhr() {
+        const proto = window.location.protocol;
+        if (proto === "http:" || proto === "https:") {
+            this.xhrSucceeded = true;
+            return;
+        }
         const xhr = new XMLHttpRequest();
         xhr.open("GET", document.currentScript.src);
         xhr.onload = () => (this.xhrSucceeded = true);
         xhr.send();
     }
 
+    appendScript(url, retries) {
+        const script = document.createElement("script");
+        script.type = "text/javascript";
+        script.src = url;
+        script.async = false;
+        script.defer = true;
+        script.onload = this.onScriptLoad.bind(this);
+        script.onerror = this.onScriptError.bind(this);
+        script._url = url;
+        script._retries = retries || 0;
+        document.body.appendChild(script);
+    }
+
     loadMainScripts() {
         for (const url of scriptUrls) {
-            const script = document.createElement("script");
-            script.type = "text/javascript";
-            script.src = url;
-            script.async = false;
-            script.defer = true;
-            script.onload = this.onScriptLoad.bind(this);
-            script.onerror = this.onScriptError.bind(this);
-            script._url = url;
-            document.body.appendChild(script);
+            this.appendScript(url, 0);
         }
         this.numScripts = scriptUrls.length;
         window.addEventListener("load", this.onWindowLoad.bind(this));
@@ -74,11 +84,22 @@ class Main {
     onScriptLoad() {
         if (++this.loadCount === this.numScripts) {
             PluginManager.setup($plugins);
+            this.tryStartGame();
         }
     }
 
     onScriptError(e) {
-        this.printError("Failed to load", e.target._url);
+        const target = e.target;
+        const retries = target._retries || 0;
+        if (retries < 2) {
+            const url = target._url;
+            if (target.parentNode) {
+                target.parentNode.removeChild(target);
+            }
+            setTimeout(() => this.appendScript(url, retries + 1), 600);
+            return;
+        }
+        this.printError("Failed to load", target._url);
     }
 
     printError(name, message) {
@@ -102,6 +123,14 @@ class Main {
     }
 
     onWindowLoad() {
+        this.windowLoaded = true;
+        this.tryStartGame();
+    }
+
+    tryStartGame() {
+        if (this.started || !this.windowLoaded || this.loadCount < this.numScripts) {
+            return;
+        }
         if (!this.xhrSucceeded) {
             const message = "Your browser does not allow to read local files.";
             this.printError("Error", message);
@@ -111,7 +140,9 @@ class Main {
         } else if (this.error) {
             this.printError(this.error.name, this.error.message);
         } else {
-            this.initEffekseerRuntime();
+            this.started = true;
+            this.eraseLoadingSpinner();
+            SceneManager.run(Scene_Boot);
         }
     }
 
@@ -128,21 +159,6 @@ class Main {
             Utils.isNwjs() &&
             process.mainModule.filename.startsWith("/private/var")
         );
-    }
-
-    initEffekseerRuntime() {
-        const onLoad = this.onEffekseerLoad.bind(this);
-        const onError = this.onEffekseerError.bind(this);
-        effekseer.initRuntime(effekseerWasmUrl, onLoad, onError);
-    }
-
-    onEffekseerLoad() {
-        this.eraseLoadingSpinner();
-        SceneManager.run(Scene_Boot);
-    }
-
-    onEffekseerError() {
-        this.printError("Failed to load", effekseerWasmUrl);
     }
 }
 

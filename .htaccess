@@ -18,10 +18,18 @@ AddType application/json .json
     </IfModule>
 </FilesMatch>
 
-# Cache static media (30 days) while keeping HTML/JSON/JS/CSS fresh on deploy
+# Compress text, script, JSON, and WASM payloads
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json application/wasm image/svg+xml
+</IfModule>
+
+# Keep app entry/data/plugins fresh on deploy, cache immutable runtime & media (30 days)
 <IfModule mod_headers.c>
-    <FilesMatch "\.(html|json|js|css)$">
+    <FilesMatch "\.(html|json|css|js)$">
         Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+    <FilesMatch "^(pixi\.js|pako\.min\.js|localforage\.min\.js|vorbisdecoder\.js|rmmz_.*\.js)$">
+        Header set Cache-Control "public, max-age=2592000"
     </FilesMatch>
     <FilesMatch "\.(ogg|png|woff|wasm|ico)$">
         Header set Cache-Control "public, max-age=2592000"
