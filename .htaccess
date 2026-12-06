@@ -1,0 +1,29 @@
+DirectoryIndex index.html
+Options -Indexes
+
+# Explicit MIME types required by RPG Maker MZ
+AddType application/wasm .wasm
+AddType audio/ogg .ogg
+AddType font/woff .woff
+AddType application/json .json
+
+# Block direct HTTP access to dotfiles (.git, .htaccess, etc.)
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Cache static media (30 days) while keeping HTML/JSON/JS/CSS fresh on deploy
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|json|js|css)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+    <FilesMatch "\.(ogg|png|woff|wasm|ico)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>

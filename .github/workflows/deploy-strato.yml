@@ -1,0 +1,96 @@
+name: Deploy SaganWeb to Strato
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "README.md"
+      - "serve.ps1"
+  workflow_dispatch:
+    inputs:
+      force_full_sync:
+        description: "Re-upload all files regardless of modification time"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-strato
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Sync to Strato SFTP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate Strato SFTP secrets
+        env:
+          STRATO_SFTP_USER: ${{ secrets.STRATO_SFTP_USER }}
+          STRATO_SFTP_PASSWORD: ${{ secrets.STRATO_SFTP_PASSWORD }}
+          STRATO_REMOTE_DIR: ${{ secrets.STRATO_REMOTE_DIR }}
+        run: |
+          missing=0
+          for var in STRATO_SFTP_USER STRATO_SFTP_PASSWORD STRATO_REMOTE_DIR; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Secret: $var"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Configure STRATO_SFTP_USER, STRATO_SFTP_PASSWORD, and STRATO_REMOTE_DIR in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Restore git commit timestamps for incremental sync
+        run: |
+          git ls-files -z | while IFS= read -r -d '' file; do
+            ts=$(git log -1 --format=%ct -- "$file")
+            if [ -n "$ts" ]; then
+              touch -d "@$ts" "$file"
+            fi
+          done
+
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      - name: Mirror site to Strato via SFTP
+        env:
+          LFTP_PASSWORD: ${{ secrets.STRATO_SFTP_PASSWORD }}
+          SFTP_USER: ${{ secrets.STRATO_SFTP_USER }}
+          SFTP_HOST: ${{ secrets.STRATO_SFTP_HOST || 'ssh.strato.de' }}
+          SFTP_PORT: ${{ secrets.STRATO_SFTP_PORT || '22' }}
+          REMOTE_DIR: ${{ secrets.STRATO_REMOTE_DIR }}
+          FORCE_FULL_SYNC: ${{ inputs.force_full_sync || 'false' }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -p "$SFTP_PORT" "$SFTP_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          ONLY_NEWER="--only-newer"
+          if [ "$FORCE_FULL_SYNC" = "true" ]; then
+            ONLY_NEWER=""
+          fi
+
+          lftp --env-password -u "$SFTP_USER" -p "$SFTP_PORT" "sftp://$SFTP_HOST" <<EOF
+          set sftp:auto-confirm yes
+          set cmd:fail-exit yes
+          mkdir -pf "$REMOTE_DIR"
+          mirror --reverse --delete --verbose --parallel=4 $ONLY_NEWER \
+            --exclude-glob .git/ \
+            --exclude-glob .github/ \
+            --exclude-glob .gitignore \
+            --exclude-glob .nojekyll \
+            --exclude-glob serve.ps1 \
+            --exclude-glob README.md \
+            --exclude-glob cgi-bin/ \
+            --exclude-glob logs/ \
+            --exclude-glob .well-known/ \
+            . "$REMOTE_DIR"
+          bye
+          EOF
