@@ -7,6 +7,9 @@ on:
     paths-ignore:
       - "README.md"
       - "serve.ps1"
+      - "deploy.ps1"
+      - "install-hook.ps1"
+      - ".env.deploy.example"
   workflow_dispatch:
     inputs:
       force_full_sync:
@@ -87,6 +90,10 @@ jobs:
             --exclude-glob .gitignore \
             --exclude-glob .nojekyll \
             --exclude-glob serve.ps1 \
+            --exclude-glob deploy.ps1 \
+            --exclude-glob install-hook.ps1 \
+            --exclude-glob .env.deploy* \
+            --exclude-glob .deploy-state \
             --exclude-glob README.md \
             --exclude-glob cgi-bin/ \
             --exclude-glob logs/ \
