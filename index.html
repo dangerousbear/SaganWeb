@@ -2,8 +2,10 @@
 <html>
     <head>
         <meta charset="UTF-8">
+        <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="theme-color" content="#000000">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
         <link rel="icon" href="icon/icon.png" type="image/png">
         <link rel="apple-touch-icon" href="icon/icon.png">
@@ -12,9 +14,25 @@
     </head>
     <body style="background-color: black">
         <div id="sagan-hud" role="toolbar" aria-label="Game controls">
+            <button id="sagan-pad-btn" type="button" aria-pressed="false" title="Toggle on-screen touch controls">Pad</button>
             <button id="sagan-mute-btn" type="button" aria-pressed="false" title="Mute or unmute audio (M)">Mute (M)</button>
             <button id="sagan-fullscreen-btn" type="button" title="Toggle fullscreen (F4)">Fullscreen</button>
         </div>
+
+        <div id="sagan-touch-pad" aria-label="Touch controls" hidden>
+            <div id="sagan-dpad" role="group" aria-label="Directional pad">
+                <button class="dpad-btn dpad-up" type="button" data-input="up" aria-label="Up">&#9650;</button>
+                <button class="dpad-btn dpad-left" type="button" data-input="left" aria-label="Left">&#9664;</button>
+                <div class="dpad-center" aria-hidden="true"></div>
+                <button class="dpad-btn dpad-right" type="button" data-input="right" aria-label="Right">&#9654;</button>
+                <button class="dpad-btn dpad-down" type="button" data-input="down" aria-label="Down">&#9660;</button>
+            </div>
+            <div id="sagan-actions" role="group" aria-label="Action buttons">
+                <button class="action-btn action-back" type="button" data-input="escape" aria-label="Back or Menu">Back</button>
+                <button class="action-btn action-ok" type="button" data-input="ok" aria-label="OK or Interact">OK</button>
+            </div>
+        </div>
+
         <script type="text/javascript" src="js/main.js"></script>
     </body>
 </html>

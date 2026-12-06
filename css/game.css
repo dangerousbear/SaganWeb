@@ -1,11 +1,17 @@
 html, body {
+    position: fixed;
+    inset: 0;
     margin: 0;
     padding: 0;
     width: 100%;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
+    overscroll-behavior: none;
     background-color: #000;
     touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
     -moz-user-select: none;
     -webkit-user-select: none;
     -ms-user-select: none;
@@ -13,8 +19,8 @@ html, body {
 }
 #sagan-hud {
     position: fixed;
-    top: 10px;
-    right: 10px;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
     z-index: 20;
     display: flex;
     gap: 8px;
@@ -30,22 +36,169 @@ html, body {
     font-weight: 600;
     padding: 6px 10px;
     cursor: pointer;
+    touch-action: none;
     backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+#sagan-hud button[hidden] {
+    display: none;
 }
 #sagan-hud button:hover {
     background: rgba(35, 42, 64, 0.88);
     border-color: rgba(255, 255, 255, 0.5);
 }
 #sagan-hud button[aria-pressed="true"] {
+    background: rgba(56, 114, 178, 0.84);
+    border-color: rgba(173, 216, 255, 0.65);
+}
+#sagan-hud #sagan-mute-btn[aria-pressed="true"] {
     background: rgba(160, 48, 48, 0.82);
     border-color: rgba(255, 180, 180, 0.6);
 }
+@media (pointer: coarse) {
+    #sagan-hud button {
+        min-height: 38px;
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+}
+
+/* On-screen mobile touch gamepad */
+#sagan-touch-pad {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+}
+#sagan-touch-pad[hidden] {
+    display: none;
+}
+#sagan-dpad {
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    pointer-events: auto;
+    touch-action: none;
+    display: grid;
+    grid-template-columns: repeat(3, 50px);
+    grid-template-rows: repeat(3, 50px);
+    gap: 4px;
+}
+.dpad-btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    background: rgba(18, 22, 34, 0.62);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 18px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    touch-action: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: background-color 0.08s ease, transform 0.08s ease, border-color 0.08s ease;
+}
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-center {
+    grid-column: 2;
+    grid-row: 2;
+    border-radius: 8px;
+    background: rgba(18, 22, 34, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+}
+.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 3; }
+.dpad-btn.active {
+    background: rgba(96, 165, 250, 0.72);
+    border-color: rgba(255, 255, 255, 0.85);
+    transform: scale(0.95);
+}
+
+#sagan-actions {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(22px, env(safe-area-inset-bottom));
+    pointer-events: auto;
+    touch-action: none;
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+}
+.action-btn {
+    appearance: none;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.32);
+    background: rgba(18, 22, 34, 0.66);
+    color: #f9fafb;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    touch-action: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: background-color 0.08s ease, transform 0.08s ease, border-color 0.08s ease;
+}
+.action-ok {
+    background: rgba(45, 118, 198, 0.72);
+    border-color: rgba(186, 220, 255, 0.55);
+}
+.action-back {
+    width: 54px;
+    height: 54px;
+    font-size: 12px;
+}
+.action-btn.active {
+    background: rgba(96, 165, 250, 0.88);
+    border-color: #fff;
+    transform: scale(0.93);
+}
+
+@media (max-height: 460px) {
+    #sagan-dpad {
+        grid-template-columns: repeat(3, 42px);
+        grid-template-rows: repeat(3, 42px);
+        gap: 3px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .dpad-btn {
+        font-size: 15px;
+    }
+    #sagan-actions {
+        bottom: max(12px, env(safe-area-inset-bottom));
+        gap: 10px;
+    }
+    .action-btn {
+        width: 50px;
+        height: 50px;
+        font-size: 12px;
+    }
+    .action-back {
+        width: 44px;
+        height: 44px;
+        font-size: 11px;
+    }
+}
+
 #errorPrinter {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 640px;
+    width: min(640px, 90vw);
     height: 100px;
     transform: translate(-50%, -50%);
     text-align: center;
