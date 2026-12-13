@@ -163,7 +163,7 @@
         const muteBtn = document.getElementById("sagan-mute-btn");
         if (muteBtn) {
             muteBtn.setAttribute("aria-pressed", muted ? "true" : "false");
-            muteBtn.textContent = muted ? "Unmute (M)" : "Mute (M)";
+            muteBtn.textContent = muted ? "Ljud på (M)" : "Tysta (M)";
         }
     }
 
@@ -188,7 +188,7 @@
         }
         const active = !!getFullscreenElement();
         fsBtn.setAttribute("aria-pressed", active ? "true" : "false");
-        fsBtn.textContent = active ? "Exit Fullscreen" : "Fullscreen";
+        fsBtn.textContent = active ? "Avsluta helskärm" : "Helskärm";
     }
 
     function toggleFullscreen() {
@@ -672,14 +672,13 @@
         }
     };
 
-    // 8. Auto-hide mobile touch pad while dialogue/choices/ending screen are active so controls never overlap text
+    // 8. Auto-hide mobile touch pad on menus/title/dialogue/ending so controls never overlap text or UI
     let padSuppressedByUi = false;
 
     function updateTouchPadDialogueState() {
-        const shouldSuppress = !!(
-            (typeof $gameMessage !== "undefined" && $gameMessage && $gameMessage.isBusy()) ||
-            (typeof Scene_Gameover !== "undefined" && SceneManager._scene instanceof Scene_Gameover)
-        );
+        const onMap = typeof Scene_Map !== "undefined" && SceneManager._scene instanceof Scene_Map;
+        const messageBusy = typeof $gameMessage !== "undefined" && $gameMessage && $gameMessage.isBusy();
+        const shouldSuppress = !onMap || !!messageBusy;
         if (shouldSuppress === padSuppressedByUi) {
             return;
         }
@@ -697,6 +696,36 @@
     Scene_Base.prototype.update = function() {
         _Scene_Base_update.call(this);
         updateTouchPadDialogueState();
+    };
+
+    // 9. Remove unneeded Party Status & Gold windows from Scene_Menu and localize remaining UI strings
+    Scene_Menu.prototype.create = function() {
+        Scene_MenuBase.prototype.create.call(this);
+        this.createCommandWindow();
+    };
+
+    Scene_Menu.prototype.start = function() {
+        Scene_MenuBase.prototype.start.call(this);
+    };
+
+    Scene_Menu.prototype.commandWindowRect = function() {
+        const ww = Math.max(this.mainCommandWidth(), 280);
+        const wh = this.calcWindowHeight(3, true);
+        const wx = Math.floor((Graphics.boxWidth - ww) / 2);
+        const wy = Math.floor(this.mainAreaTop() + (this.mainAreaHeight() - wh) / 2);
+        return new Rectangle(wx, wy, ww, wh);
+    };
+
+    Scene_GameEnd.prototype.commandWindowRect = function() {
+        const ww = Math.max(this.mainCommandWidth(), 280);
+        const wh = this.calcWindowHeight(2, true);
+        const wx = Math.floor((Graphics.boxWidth - ww) / 2);
+        const wy = Math.floor((Graphics.boxHeight - wh) / 2);
+        return new Rectangle(wx, wy, ww, wh);
+    };
+
+    Window_Options.prototype.booleanStatusText = function(value) {
+        return value ? "PÅ" : "AV";
     };
 
     if (document.readyState === "loading") {
