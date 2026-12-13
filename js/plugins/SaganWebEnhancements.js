@@ -672,6 +672,33 @@
         }
     };
 
+    // 8. Auto-hide mobile touch pad while dialogue/choices/ending screen are active so controls never overlap text
+    let padSuppressedByUi = false;
+
+    function updateTouchPadDialogueState() {
+        const shouldSuppress = !!(
+            (typeof $gameMessage !== "undefined" && $gameMessage && $gameMessage.isBusy()) ||
+            (typeof Scene_Gameover !== "undefined" && SceneManager._scene instanceof Scene_Gameover)
+        );
+        if (shouldSuppress === padSuppressedByUi) {
+            return;
+        }
+        padSuppressedByUi = shouldSuppress;
+        const pad = document.getElementById("sagan-touch-pad");
+        if (pad) {
+            pad.classList.toggle("sagan-pad-dialogue-hidden", shouldSuppress);
+        }
+        if (shouldSuppress) {
+            clearAllVirtualKeys();
+        }
+    }
+
+    const _Scene_Base_update = Scene_Base.prototype.update;
+    Scene_Base.prototype.update = function() {
+        _Scene_Base_update.call(this);
+        updateTouchPadDialogueState();
+    };
+
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", setupHud);
     } else {

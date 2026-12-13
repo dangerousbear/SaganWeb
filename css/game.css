@@ -70,9 +70,18 @@ html, body {
     inset: 0;
     pointer-events: none;
     z-index: 15;
+    transition: opacity 0.16s ease;
 }
 #sagan-touch-pad[hidden] {
     display: none;
+}
+#sagan-touch-pad.sagan-pad-dialogue-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+#sagan-touch-pad.sagan-pad-dialogue-hidden #sagan-dpad,
+#sagan-touch-pad.sagan-pad-dialogue-hidden #sagan-actions {
+    pointer-events: none;
 }
 #sagan-dpad {
     position: fixed;
