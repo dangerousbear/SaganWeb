@@ -672,23 +672,47 @@
         }
     };
 
-    // 8. Auto-hide mobile touch pad on menus/title/dialogue/ending so controls never overlap text or UI
+    // 8. Auto-hide mobile touch pad on menus/title/dialogue/ending/puzzles, and hide top HUD when a puzzle picture is open
     let padSuppressedByUi = false;
+    let hudSuppressedByPuzzle = false;
+
+    function hasActivePicture() {
+        if (typeof $gameScreen === "undefined" || !$gameScreen || !Array.isArray($gameScreen._pictures)) {
+            return false;
+        }
+        return $gameScreen._pictures.some(
+            pic => pic && typeof pic.name === "function" && pic.name() !== "" && pic.opacity() > 0
+        );
+    }
 
     function updateTouchPadDialogueState() {
         const onMap = typeof Scene_Map !== "undefined" && SceneManager._scene instanceof Scene_Map;
         const messageBusy = typeof $gameMessage !== "undefined" && $gameMessage && $gameMessage.isBusy();
-        const shouldSuppress = !onMap || !!messageBusy;
-        if (shouldSuppress === padSuppressedByUi) {
-            return;
+        const pictureActive = hasActivePicture();
+
+        const shouldSuppressPad = !onMap || !!messageBusy || pictureActive;
+        if (shouldSuppressPad !== padSuppressedByUi) {
+            padSuppressedByUi = shouldSuppressPad;
+            const pad = document.getElementById("sagan-touch-pad");
+            if (pad) {
+                pad.classList.toggle("sagan-pad-dialogue-hidden", shouldSuppressPad);
+            }
+            if (shouldSuppressPad) {
+                clearAllVirtualKeys();
+            }
         }
-        padSuppressedByUi = shouldSuppress;
-        const pad = document.getElementById("sagan-touch-pad");
-        if (pad) {
-            pad.classList.toggle("sagan-pad-dialogue-hidden", shouldSuppress);
-        }
-        if (shouldSuppress) {
-            clearAllVirtualKeys();
+
+        const shouldSuppressHud = pictureActive;
+        if (shouldSuppressHud !== hudSuppressedByPuzzle) {
+            hudSuppressedByPuzzle = shouldSuppressHud;
+            const hud = document.getElementById("sagan-hud");
+            if (hud) {
+                hud.classList.toggle("sagan-hud-hidden", shouldSuppressHud);
+                hud.setAttribute("aria-hidden", shouldSuppressHud ? "true" : "false");
+                if (shouldSuppressHud && document.activeElement && hud.contains(document.activeElement)) {
+                    document.activeElement.blur();
+                }
+            }
         }
     }
 

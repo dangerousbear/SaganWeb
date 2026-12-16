@@ -24,6 +24,14 @@ html, body {
     z-index: 20;
     display: flex;
     gap: 8px;
+    transition: opacity 0.16s ease;
+}
+#sagan-hud.sagan-hud-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+#sagan-hud.sagan-hud-hidden button {
+    pointer-events: none;
 }
 #sagan-hud button {
     appearance: none;
